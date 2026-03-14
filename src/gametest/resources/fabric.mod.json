@@ -1,0 +1,14 @@
+{
+	"schemaVersion": 1,
+	"id": "jesse-gametest",
+	"version": "1.0.0",
+	"name": "Jesse Game Tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-gametest": [
+		],
+		"fabric-client-gametest": [
+			"moe.nea.jesse.gametest.GameTest"
+		]
+	}
+}

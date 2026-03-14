@@ -1,0 +1,70 @@
+{
+    "schemaVersion": 1,
+    "id": "jesse",
+    "version": "${version}",
+    "name": "Jesse",
+    "description": "Jesse powered by NEU",
+    "authors": [
+        {
+            "name": "Linnea Gräf",
+            "contact": {
+                "email": "nea@nea.moe"
+            }
+        }
+    ],
+    "contact": {
+        "discord": "https://discord.gg/64pFP94AWA",
+        "sources": "https://github.com/nea89o/Jesse",
+		"modrinth": "https://modrinth.com/mod/jesse"
+    },
+    "license": "GPL 3.0 or Later",
+    "accessWidener": "jesse.accesswidener",
+    "icon": "assets/jesse/logo.png",
+    "environment": "client",
+    "entrypoints": {
+        "main": [
+            "moe.nea.jesse.Jesse::onInitialize"
+        ],
+        "mm_shedaniel:early_risers": [
+            "moe.nea.jesse.init.EarlyRiser"
+        ],
+        "client": [
+            "moe.nea.jesse.Jesse::onClientInitialize"
+        ],
+        "rei_client": [
+            "moe.nea.jesse.compat.rei.JesseReiPlugin"
+        ],
+		"rei_common": [
+			"moe.nea.jesse.compat.rei.JesseReiCommonPlugin"
+		],
+        "modmenu": [
+            "moe.nea.jesse.compat.modmenu.JesseModMenuPlugin"
+        ],
+		"jade": [
+			"moe.nea.jesse.compat.jade.JesseJadePlugin"
+		],
+        "jarvis": [
+            "moe.nea.jesse.jarvis.JarvisIntegration"
+        ]
+    },
+    "mixins": [
+        "jesse.mixins.json"
+    ],
+    "depends": {
+        "fabric-api": ">=${fabric_api_version}",
+        "fabric-language-kotlin": ">=${fabric_kotlin_version}",
+        "minecraft": ">=${minecraft_version}"
+    },
+    "custom": {
+        "modmenu": {
+            "links": {
+                "modmenu.discord": "https://discord.gg/64pFP94AWA"
+            }
+        },
+        "mc-publish": {
+            "dependencies": [
+                "roughlyenoughitems(recommended){modrinth:rei}"
+            ]
+        }
+    }
+}

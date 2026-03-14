@@ -1,0 +1,13 @@
+{
+	"required": true,
+	"plugin": "moe.nea.jesse.init.MixinPlugin",
+	"package": "moe.nea.jesse.mixins",
+	"compatibilityLevel": "JAVA_21",
+	"refmap": "Jesse-refmap.json",
+	"mixinextras": {
+		"minVersion": "0.5.0"
+	},
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

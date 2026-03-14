@@ -1,0 +1,126 @@
+package moe.nea.jesse.features.diana
+
+import kotlin.time.Duration.Companion.seconds
+import net.minecraft.core.particles.ParticleTypes
+import net.minecraft.sounds.SoundEvents
+import net.minecraft.world.phys.Vec3
+import moe.nea.jesse.annotations.Subscribe
+import moe.nea.jesse.events.ParticleSpawnEvent
+import moe.nea.jesse.events.SoundReceiveEvent
+import moe.nea.jesse.events.WorldKeyboardEvent
+import moe.nea.jesse.events.WorldReadyEvent
+import moe.nea.jesse.events.WorldRenderLastEvent
+import moe.nea.jesse.util.MC
+import moe.nea.jesse.util.SBData
+import moe.nea.jesse.util.SkyBlockIsland
+import moe.nea.jesse.util.TimeMark
+import moe.nea.jesse.util.WarpUtil
+import moe.nea.jesse.util.render.RenderInWorldContext
+import moe.nea.jesse.util.skyBlockId
+import moe.nea.jesse.util.skyblock.SkyBlockItems
+
+object AncestralSpadeSolver {
+	var lastDing = TimeMark.farPast()
+		private set
+	private val pitches = mutableListOf<Float>()
+	val particlePositions = mutableListOf<Vec3>()
+	var nextGuess: Vec3? = null
+		private set
+
+	private var lastTeleportAttempt = TimeMark.farPast()
+
+	fun isEnabled() =
+		DianaWaypoints.TConfig.ancestralSpadeSolver
+			&& SBData.skyblockLocation == SkyBlockIsland.HUB
+			&& MC.player?.inventory?.hasAnyMatching {
+				it.skyBlockId == SkyBlockItems.ANCESTRAL_SPADE ||
+					it.skyBlockId == SkyBlockItems.ARCHAIC_SPADE ||
+					it.skyBlockId == SkyBlockItems.DEIFIC_SPADE
+			} == true // TODO: add a reactive property here
+
+	@Subscribe
+	fun onKeyBind(event: WorldKeyboardEvent) {
+		if (!isEnabled()) return
+		if (!event.matches(DianaWaypoints.TConfig.ancestralSpadeTeleport)) return
+
+		if (lastTeleportAttempt.passedTime() < 3.seconds) return
+		WarpUtil.teleportToNearestWarp(SkyBlockIsland.HUB, nextGuess ?: return)
+		lastTeleportAttempt = TimeMark.now()
+	}
+
+	@Subscribe
+	fun onParticleSpawn(event: ParticleSpawnEvent) {
+		if (!isEnabled()) return
+		if (event.particleEffect != ParticleTypes.DRIPPING_LAVA) return
+		if (event.offset.x != 0.0F || event.offset.y != 0F || event.offset.z != 0F)
+			return
+		particlePositions.add(event.position)
+		if (particlePositions.size > 20) {
+			particlePositions.removeFirst()
+		}
+	}
+
+	@Subscribe
+	fun onPlaySound(event: SoundReceiveEvent) {
+		if (!isEnabled()) return
+		if (!SoundEvents.NOTE_BLOCK_HARP.`is`(event.sound.value().location)) return
+
+		if (lastDing.passedTime() > 1.seconds) {
+			particlePositions.clear()
+			pitches.clear()
+		}
+		lastDing = TimeMark.now()
+
+		pitches.add(event.pitch)
+		if (pitches.size > 20) {
+			pitches.removeFirst()
+		}
+
+		if (particlePositions.size < 3) {
+			return
+		}
+
+		val averagePitchDelta =
+			if (pitches.isEmpty()) return
+			else pitches
+				.zipWithNext { a, b -> b - a }
+				.average()
+
+		val soundDistanceEstimate = (Math.E / averagePitchDelta) - particlePositions.first().distanceTo(event.position)
+
+		if (soundDistanceEstimate > 1000) {
+			return
+		}
+
+		val lastParticleDirection = particlePositions
+			.takeLast(3)
+			.let { (a, _, b) -> b.subtract(a) }
+			.normalize()
+
+		nextGuess = event.position.add(lastParticleDirection.scale(soundDistanceEstimate))
+	}
+
+	@Subscribe
+	fun onWorldRender(event: WorldRenderLastEvent) {
+		if (!isEnabled()) return
+		RenderInWorldContext.renderInWorld(event) {
+			nextGuess?.let {
+				tinyBlock(it, 1f, 0x80FFFFFF.toInt())
+				// TODO: replace this
+				tracer(it, lineWidth = 3f, color = 0x80FFFFFF.toInt())
+			}
+			if (particlePositions.size > 2 && lastDing.passedTime() < 10.seconds && nextGuess != null) {
+				// TODO: replace this // TODO: add toggle
+				line(particlePositions, color = 0x80FFFFFF.toInt())
+			}
+		}
+	}
+
+	@Subscribe
+	fun onSwapWorld(event: WorldReadyEvent) {
+		nextGuess = null
+		particlePositions.clear()
+		pitches.clear()
+		lastDing = TimeMark.farPast()
+	}
+}

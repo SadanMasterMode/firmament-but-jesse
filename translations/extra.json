@@ -1,0 +1,6 @@
+{
+	// These are require by jade, but i don't think they are actually rendered in game.
+	// Jade throws exceptions if they are not present however.
+	"config.jade.plugin_jesse.toolprovider": "Jesse Tool Provider",
+	"config.jade.plugin_jesse.custom_mining_hardness": "Jesse Mining Hardness"
+}
